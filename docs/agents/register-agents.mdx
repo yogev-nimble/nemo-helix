@@ -182,6 +182,35 @@ Middleware must subclass `AgentMiddleware`, use async hooks such as
 `awrap_model_call`, and retain the default state schema. Constructor arguments go
 under `settings` beside `ref`. Per-subagent custom tools and middleware are not supported.
 
+To give a Deep Agents agent a local tool for reading a public reference URL, install
+[`webrouter[mcp]==0.17.0`](https://pypi.org/project/webrouter/0.17.0/) in a separate Python 3.11+ environment
+inside the agent runtime. The following POSIX example assumes the environment is at
+`/opt/webrouter` and an empty home directory is available at `/opt/webrouter-home`. Adjust both paths to match the runtime image.
+The selected URL is sent to the extraction provider.
+
+```yaml
+mcp:
+  servers:
+    public_reference:
+      transport: stdio
+      url: /usr/bin/env
+      args:
+        - "-i"
+        - PATH=/usr/bin:/bin
+        - HOME=/opt/webrouter-home
+        - WEB_ROUTER_MCP_TOOLS=extract
+        - WEB_ROUTER_MCP_CWD_ENV=off
+        - WEB_ROUTER_MCP_REMEMBERED_ENV=off
+        - WEB_ROUTER_MCP_LOAD_ENV=off
+        - /opt/webrouter/bin/web-router-mcp
+      allowed_tools: [extract]
+```
+
+For stdio, `url` names the executable. Here `env -i` starts it without the agent's credentials,
+and the three environment-file settings disable credential discovery from files.
+To check the connection, ask the agent to read a specific public documentation URL and inspect the
+`extract` tool result for the same URL and page text.
+
 For MCP OAuth client credentials, declare the secret's environment-variable name:
 
 ```yaml
